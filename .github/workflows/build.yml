@@ -75,14 +75,21 @@ jobs:
     needs: [windows, macos]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      # LGPL 2.1 asks that the source is offered from the same place as the
+      # binaries, so the release carries the exact upstream source it was
+      # built from, not only a link to it.
+      - run: >
+          curl -fsSL "https://github.com/qzind/tray/archive/refs/tags/$(cat TRAY_VERSION).tar.gz"
+          -o "dist/qz-tray-$(cat TRAY_VERSION)-source.tar.gz"
       - env:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME" dist/*
           --repo "$GITHUB_REPOSITORY"
           --title "$GITHUB_REF_NAME"
-          --notes "QZ Tray built from the upstream source with the Kotisivukamu certificate."
+          --notes "QZ Tray $(cat TRAY_VERSION) (LGPL 2.1, QZ Industries, LLC), built from the unmodified upstream source with the Kotisivukamu certificate as its trusted one. The source archive is attached; the certificate is certs/kotisivukamu-qz.crt in this repository."

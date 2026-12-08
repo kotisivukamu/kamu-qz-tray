@@ -8,8 +8,12 @@ asks once per workstation whether to allow the site ("Remember this
 decision", "Allow"); a stock QZ Tray would show an untrusted-site prompt
 that cannot be remembered.
 
-QZ Tray is LGPL 2.1. Nothing in its source is changed here; the build only
-adds `certs/kotisivukamu-qz.crt`.
+QZ Tray is LGPL 2.1 (QZ Industries, LLC); `LICENSE.txt` is upstream's, with
+the licenses of its bundled libraries, and each installer carries the same
+file. Nothing in its source is changed here; the build only adds
+`certs/kotisivukamu-qz.crt`, which is upstream's documented way to use your
+own root certificate. Each release also attaches the upstream source archive
+it was built from.
 
 ## How trust works
 
