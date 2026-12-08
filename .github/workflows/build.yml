@@ -1,0 +1,88 @@
+name: build
+
+# Builds QZ Tray from the upstream source at the tag in TRAY_VERSION, with
+# our certificate bundled as the trusted one. A v* tag publishes the
+# installers as a GitHub release; a manual run only uploads artifacts.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: echo "tray=$(cat TRAY_VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: qzind/tray
+          ref: ${{ steps.ver.outputs.tray }}
+          path: tray
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: liberica
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - working-directory: tray
+        run: >
+          ant -Dtarget.arch=x86_64
+          -Dauthcert.use="$GITHUB_WORKSPACE/certs/kotisivukamu-qz.crt"
+          -Dwhitelist.use="$GITHUB_WORKSPACE/certs/kotisivukamu-qz.crt"
+          nsis
+      - run: mkdir dist && cp tray/out/qz-tray-*.exe dist/kotisivukamu-qz-tray-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: dist/*
+
+  macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [aarch64, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: echo "tray=$(cat TRAY_VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: qzind/tray
+          ref: ${{ steps.ver.outputs.tray }}
+          path: tray
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: liberica
+      - working-directory: tray
+        run: >
+          ant -Dtarget.arch=${{ matrix.arch }}
+          -Dauthcert.use="$GITHUB_WORKSPACE/certs/kotisivukamu-qz.crt"
+          -Dwhitelist.use="$GITHUB_WORKSPACE/certs/kotisivukamu-qz.crt"
+          pkgbuild
+      - run: mkdir dist && cp tray/out/qz-tray-*.pkg dist/kotisivukamu-qz-tray-macos-${{ matrix.arch }}.pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --title "$GITHUB_REF_NAME"
+          --notes "QZ Tray built from the upstream source with the Kotisivukamu certificate."
