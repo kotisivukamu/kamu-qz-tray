@@ -3,8 +3,10 @@
 Installers of [QZ Tray](https://github.com/qzind/tray) for the Kotisivukamu
 shop admin: the unmodified upstream source (the tag in `TRAY_VERSION`),
 built with our certificate as the one it trusts. With it installed, the
-dashboard prints shipping labels straight to the chosen printer, with no
-"untrusted website" prompt.
+dashboard prints shipping labels straight to the chosen printer. The tray
+asks once per workstation whether to allow the site ("Remember this
+decision", "Allow"); a stock QZ Tray would show an untrusted-site prompt
+that cannot be remembered.
 
 QZ Tray is LGPL 2.1. Nothing in its source is changed here; the build only
 adds `certs/kotisivukamu-qz.crt`.
@@ -12,8 +14,10 @@ adds `certs/kotisivukamu-qz.crt`.
 ## How trust works
 
 - `certs/kotisivukamu-qz.crt` is a self-signed certificate (public, safe to
-  commit). The build bundles it as `override.crt` (the trusted root) and in
-  the `whitelist` folder (allowed without asking).
+  commit). The build bundles it as `override.crt`, the trusted root. The
+  build also passes `whitelist.use`, which should pre-allow it, but the
+  2.3.0 macOS package came out without a `whitelist` folder, so expect the
+  one-time prompt.
 - The matching private key is **not** in this repo. It lives only in the
   `QZ_SIGNING_KEY` secret of the kotisivukamu API, which signs each print
   request for a signed-in member of a shop team.
